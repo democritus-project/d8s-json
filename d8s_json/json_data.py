@@ -76,7 +76,7 @@ def json_pretty_print(json_string):
     print(json_prettify(json_string))
 
 
-def _create_json_structure(json_data, path="", json_structure=""):
+def _create_json_structure(json_data, path="", json_structure="", entries=None):
     """Create a json structure (as a string) for the given json_data."""
     from d8s_strings import cardinalize
 
@@ -86,7 +86,7 @@ def _create_json_structure(json_data, path="", json_structure=""):
     if isinstance(json_data, list):
         for index, i in enumerate(json_data):
             new_path = path + "[{}]".format(index)
-            json_structure = _create_json_structure(i, path=new_path, json_structure=json_structure)
+            json_structure = _create_json_structure(i, path=new_path, json_structure=json_structure, entries=entries)
     elif isinstance(json_data, dict):
         path = tab + path
         for key, value in json_data.items():
@@ -95,14 +95,21 @@ def _create_json_structure(json_data, path="", json_structure=""):
                 json_structure = json_structure + "\n{} (list of {} {})".format(
                     new_path, len(value), cardinalize(type(value).__name__, len(value))
                 )
-                json_structure = _create_json_structure(value, path=new_path, json_structure=json_structure)
+                json_structure = _create_json_structure(
+                    value, path=new_path, json_structure=json_structure, entries=entries
+                )
             else:
                 # replace any newlines in the value so that they do not throw off the structure
                 value = value.replace("\n", "\\n")
                 json_structure = json_structure + "\n{}: {}".format(new_path, value)
+                if entries is not None:
+                    entries.append((new_path, value))
     # handle strings, ints, bools, etc...
     else:
-        json_structure = json_structure + "\n{}: {} ({})".format(path, str(json_data), type(json_data))
+        value = "{} ({})".format(str(json_data), type(json_data))
+        json_structure = json_structure + "\n{}: {}".format(path, value)
+        if entries is not None:
+            entries.append((path, value))
 
     return json_structure.strip()
 
@@ -110,14 +117,13 @@ def _create_json_structure(json_data, path="", json_structure=""):
 @json_read_first_arg_string_decorator
 def json_search(json_data, value_to_find):
     """Find the value_to_find in the json_data."""
-    _json_structure = _create_json_structure(json_data)
+    entries = []
+    _create_json_structure(json_data, entries=entries)
 
     paths = []
 
-    for entry in _json_structure.split("\n"):
-        path = entry.split(":")[0]
-        value = ":".join(entry.split(":")[1:]).strip()
-        if value_to_find in value:
+    for path, value in entries:
+        if value_to_find in value.strip():
             paths.append(path)
 
     return paths
