@@ -109,17 +109,20 @@ def _create_json_structure(json_data, path="", json_structure=""):
 
 @json_read_first_arg_string_decorator
 def json_search(json_data, value_to_find):
-    """Find the value_to_find in the json_data."""
-    _json_structure = _create_json_structure(json_data)
-
+    """Return paths to scalar values containing the search text."""
     paths = []
 
-    for entry in _json_structure.split("\n"):
-        path = entry.split(":")[0]
-        value = ":".join(entry.split(":")[1:]).strip()
-        if value_to_find in value:
+    def visit(value, path):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                visit(child, f"{path}['{key}']")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                visit(child, f"{path}[{index}]")
+        elif value_to_find in str(value).replace("\n", "\\n").strip():
             paths.append(path)
 
+    visit(json_data, "")
     return paths
 
 

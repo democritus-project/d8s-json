@@ -214,6 +214,33 @@ def test_json_search_1():
     assert paths == ["[4]['a'][0]['_value']"]
 
 
+def test_json_search_preserves_colons_in_keys_and_values():
+    data = {
+        "ns:items": [{"time: local": "start: 12:30"}, {"time: local": "end: 12:30"}],
+        "other:key": "start: 12:30",
+    }
+    assert json_search(data, "start: 12:30") == ["['ns:items'][0]['time: local']", "['other:key']"]
+    assert json_search(data, "12:30") == [
+        "['ns:items'][0]['time: local']",
+        "['ns:items'][1]['time: local']",
+        "['other:key']",
+    ]
+
+
+def test_json_search_matches_only_values():
+    data = '{"ns:items": ["one:two", "other"], "ns:label": "value"}'
+    assert json_search(data, "items") == []
+    assert json_search(data, "label") == []
+    assert json_search(data, "class") == []
+    assert json_search(data, "one:two") == ["['ns:items'][0]"]
+
+
+def test_json_search_handles_mixed_scalars_and_escaped_newlines():
+    data = {"id:number": 42, "active": True, "notes": [None, {"line:text": "first\nsecond"}]}
+    assert json_search(data, "42") == ["['id:number']"]
+    assert json_search(data, r"first\nsecond") == ["['notes'][1]['line:text']"]
+
+
 @json_read_first_arg_string_decorator
 def json_read_first_arg_string_decorator_test_func_a(a):
     """."""

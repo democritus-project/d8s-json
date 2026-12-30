@@ -58,7 +58,7 @@ Once imported, you can use any of the functions listed below.
     ```
   - ```python
     def json_search(json_data, value_to_find):
-        """Find the value_to_find in the json_data."""
+        """Return paths to scalar values containing the search text."""
     ```
   - ```python
     def json_structure(json_data):
