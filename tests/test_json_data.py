@@ -214,6 +214,15 @@ def test_json_search_1():
     assert paths == ["[4]['a'][0]['_value']"]
 
 
+def test_json_search_key_with_colon():
+    foo = {
+        "a:b": "target",
+        "outer": {"x:y": "target", "plain": "other"},
+        "items": [{"p:q": "target"}],
+    }
+    assert json_search(foo, "target") == ["['a:b']", "['outer']['x:y']", "['items'][0]['p:q']"]
+
+
 @json_read_first_arg_string_decorator
 def json_read_first_arg_string_decorator_test_func_a(a):
     """."""
